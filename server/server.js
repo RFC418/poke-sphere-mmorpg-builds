@@ -12,8 +12,12 @@ const proxy = httpProxy.createProxyServer({
   ws: true
 });
 
-// 1. Spawn headless Godot server on internal port 9000
-const godot = spawn('/app/linux_release.x86_64', ['--headless'], {
+// 1. Spawn your exported Godot dedicated server on internal port 9000
+const godotBinary = path.join(__dirname, 'server.x86_64');
+const godotPack = path.join(__dirname, 'server.pck');
+
+const godot = spawn(godotBinary, ['--headless', '--main-pack', godotPack], {
+  cwd: __dirname,
   stdio: 'inherit'
 });
 
@@ -22,22 +26,22 @@ godot.on('exit', (code) => {
   process.exit(code || 1);
 });
 
-// 2. Gzip/Brotli compress .wasm and .pck files to save free-tier bandwidth
+// 2. Compress .wasm and .pck transfers to preserve free-tier 5 GB bandwidth
 app.use(compression());
 
-// 3. Required headers for Godot 4 Web exports (enables SharedArrayBuffer if needed)
+// 3. Cross-Origin headers for Godot 4 Web exports
 app.use((req, res, next) => {
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
   next();
 });
 
-// 4. Serve the Godot HTML5 web client from /public with browser caching
+// 4. Serve the Godot HTML5 web client from /public
 app.use(express.static(path.join(__dirname, 'public'), {
   maxAge: '1d'
 }));
 
-// 5. Proxy WebSocket multiplayer traffic on /ws to the internal Godot server
+// 5. Proxy WebSocket multiplayer traffic on /ws to Godot
 server.on('upgrade', (req, socket, head) => {
   if (req.url.startsWith('/ws')) {
     proxy.ws(req, socket, head);

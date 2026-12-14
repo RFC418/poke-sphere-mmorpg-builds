@@ -8,11 +8,11 @@ const path = require('path');
 const app = express();
 const server = http.createServer(app);
 const proxy = httpProxy.createProxyServer({
-  target: 'http://127.0.0.1:9000',
+  target: 'http://127.0.0.1:7070',
   ws: true
 });
 
-// 1. Spawn your exported Godot dedicated server on internal port 9000
+// 1. Spawn your exported Godot dedicated server (listens on port 7070)
 const godotBinary = path.join(__dirname, 'server.x86_64');
 
 const godot = spawn(godotBinary, ['--headless'], {
@@ -40,13 +40,9 @@ app.use(express.static(path.join(__dirname, 'public'), {
   maxAge: '1d'
 }));
 
-// 5. Proxy WebSocket multiplayer traffic on /ws to Godot
+// 5. Proxy all WebSocket upgrades (including root /) to Godot on port 7070
 server.on('upgrade', (req, socket, head) => {
-  if (req.url.startsWith('/ws')) {
-    proxy.ws(req, socket, head);
-  } else {
-    socket.destroy();
-  }
+  proxy.ws(req, socket, head);
 });
 
 proxy.on('error', (err) => {

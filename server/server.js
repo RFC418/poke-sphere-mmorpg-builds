@@ -16,7 +16,9 @@ const proxy = httpProxy.createProxyServer({
 const godotBinary = path.join(__dirname, 'server.x86_64');
 const godotPack = path.join(__dirname, 'server.pck');
 
-const godot = spawn(godotBinary, ['--headless', '--main-pack', godotPack], {
+const godotBinary = path.join(__dirname, 'server.x86_64');
+
+const godot = spawn(godotBinary, ['--headless'], {
   cwd: __dirname,
   stdio: 'inherit'
 });

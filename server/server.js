@@ -14,9 +14,6 @@ const proxy = httpProxy.createProxyServer({
 
 // 1. Spawn your exported Godot dedicated server on internal port 9000
 const godotBinary = path.join(__dirname, 'server.x86_64');
-const godotPack = path.join(__dirname, 'server.pck');
-
-const godotBinary = path.join(__dirname, 'server.x86_64');
 
 const godot = spawn(godotBinary, ['--headless'], {
   cwd: __dirname,

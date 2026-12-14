@@ -7,7 +7,7 @@ const WebSocket = require('ws');
 const PUBLIC_PORT = process.env.PORT || 10000;
 const GODOT_PORT = 7070;
 const GODOT_HOST = '127.0.0.1';
-const WEB_DIR = path.join(__dirname, 'web'); // Adjust if your HTML5 export is in './public' or '.'
+const WEB_DIR = path.join(__dirname, 'public');
 const GODOT_BINARY = path.join(__dirname, 'server.x86_64');
 
 const MIME_TYPES = {
@@ -28,7 +28,6 @@ let godotProcess = null;
 function startGodotServer() {
   console.log(`[Godot] Launching ${GODOT_BINARY} --headless...`);
 
-  // Ensure binary is executable on Linux containers
   try {
     fs.chmodSync(GODOT_BINARY, 0o755);
   } catch (err) {
@@ -37,7 +36,7 @@ function startGodotServer() {
 
   godotProcess = spawn(GODOT_BINARY, ['--headless'], {
     cwd: __dirname,
-    stdio: 'inherit', // Pipes Godot stdout/stderr directly into Render logs
+    stdio: 'inherit',
     env: {
       ...process.env,
       PORT: String(GODOT_PORT),
@@ -56,7 +55,6 @@ function startGodotServer() {
 
 // 1. HTTP Server for Godot Web Export & Health Checks
 const server = http.createServer((req, res) => {
-  // Required headers for Godot 4 WebAssembly SharedArrayBuffer / threads
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
   res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
@@ -70,7 +68,6 @@ const server = http.createServer((req, res) => {
   const cleanUrl = req.url.split('?')[0];
   let filePath = path.join(WEB_DIR, cleanUrl === '/' ? 'index.html' : cleanUrl);
 
-  // Prevent directory traversal
   if (!filePath.startsWith(WEB_DIR)) {
     res.writeHead(403);
     res.end('Forbidden');
@@ -151,14 +148,12 @@ wss.on('connection', (clientWs, req) => {
   });
 });
 
-// Graceful shutdown for Render redeploys
 process.on('SIGTERM', () => {
   console.log('[System] SIGTERM received, shutting down...');
   if (godotProcess) godotProcess.kill('SIGTERM');
   server.close(() => process.exit(0));
 });
 
-// Boot sequence
 startGodotServer();
 
 server.listen(PUBLIC_PORT, '0.0.0.0', () => {
